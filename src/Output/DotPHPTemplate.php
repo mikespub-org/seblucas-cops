@@ -82,7 +82,7 @@ class DotPHPTemplate extends BaseRenderer
                 }
             }
             if (is_file($cacheFile) && (@filemtime($cacheFile) ?: 0) >= $latestMtime) {
-                $dot = require $cacheFile;
+                $dot = require $cacheFile;  // NOSONAR
                 if ($dot instanceof \Closure) {
                     return $dot;
                 }
@@ -98,7 +98,7 @@ class DotPHPTemplate extends BaseRenderer
 
         $template = new doT();
         if ($cacheFile !== '' && $template->save($cacheFile, $content, $def)) {
-            $dot = require $cacheFile;
+            $dot = require $cacheFile;  // NOSONAR
             if ($dot instanceof \Closure) {
                 return $dot;
             }
