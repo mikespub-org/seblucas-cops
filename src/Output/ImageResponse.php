@@ -277,16 +277,21 @@ class ImageResponse extends FileResponse
     {
         // moved some of the thumbnail cache from fetch.php to Cover
         //by default, we don't cache
-        $cachePath = null;
-        if (empty(Config::get('thumbnail_cache_directory'))) {
-            return $cachePath;
+        $cachePath = Config::get('thumbnail_cache_directory');
+        if (empty($cachePath)) {
+            return null;
+        }
+        if ('1' === (string) $cachePath) {
+            $cachePath = sys_get_temp_dir() . '/cops-cache/thumbs/';
+        }
+        if (!is_dir($cachePath) && !mkdir($cachePath, 0o700, true)) {
+            return null;
         }
 
         if (empty($uuid)) {
-            return $cachePath;
+            return null;
         }
 
-        $cachePath = Config::get('thumbnail_cache_directory');
         //if multiple databases, add a subfolder with the database ID
         $cachePath .= !is_null($database) ? 'db-' . $database . DIRECTORY_SEPARATOR : '';
         //when there are lots of thumbnails, it's better to save files in subfolders, so if the book's uuid is

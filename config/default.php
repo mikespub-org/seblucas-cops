@@ -515,6 +515,7 @@ $config['cops_thumbnail_default'] = 'images/icons/icon144.png';
  * $config['cops_thumbnail_handling'] must be ""
  * "" : don't cache thumbnail
  * "/tmp/cache/" (example) : will generate thumbnails in /tmp/cache/
+ * true : will generate thumbnails under system temp dir
  * BEWARE : it has to end with a /
  */
 $config['cops_thumbnail_cache_directory'] = '';
@@ -674,9 +675,19 @@ $config['cops_twig_templates'] = ['twigged', 'twigged5', 'admin', 'markdown'];
  * The directory containing cached compiled Twig templates - must be writable by COPS
  * "" : don't cache compiled Twig templates for server-side rendering
  * "/tmp/cache/" (example) : will cache compiled templates in /tmp/cache/
+ * true : will cache compiled templates under system temp dir
  * BEWARE : it has to end with a /
  */
 $config['cops_twig_cache_directory'] = '';
+
+/**
+ * The directory containing cached compiled doT templates - must be writable by COPS
+ * "" : don't cache compiled doT templates for server-side rendering
+ * "/tmp/cache/" (example) : will cache compiled templates in /tmp/cache/
+ * true : will cache compiled templates under system temp dir
+ * BEWARE : it has to end with a /
+ */
+$config['cops_dot_cache_directory'] = '';
 
 /*
  * Which URL prefix to use in templates for js & css assets (without trailing /)

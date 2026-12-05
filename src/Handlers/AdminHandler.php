@@ -151,12 +151,12 @@ class AdminHandler extends BaseHandler
     public function handleClearCache($request, $response)
     {
         $cachePath = $this->config('thumbnail_cache_directory');
-        if (empty($cachePath)) {
+        [$count, $size] = $this->getCacheSize($cachePath, true);
+        if (empty($count)) {
             $content = 'Clear Thumbnail Cache - no cache directory';
-        } elseif (!is_dir($cachePath)) {
+        } elseif ($count < 0) {
             $content = 'Clear Thumbnail Cache - invalid cache directory';
         } else {
-            [$count, $size] = $this->getCacheSize($cachePath, true);
             $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
             $content = 'Clear Thumbnail Cache - DONE with ' . $count . ' files (' . $size . ' MB)';
         }
@@ -181,7 +181,10 @@ class AdminHandler extends BaseHandler
         if (empty($cachePath)) {
             return [0, 0];
         }
-        if (!is_dir($cachePath)) {
+        if ('1' === (string) $cachePath) {
+            $cachePath = sys_get_temp_dir() . '/cops-cache/thumbs/';
+        }
+        if (!is_dir($cachePath) && !mkdir($cachePath, 0o700, true)) {
             return [-1, -1];
         }
         $count = 0;

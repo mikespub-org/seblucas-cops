@@ -447,6 +447,7 @@ $tooltips['cops_thumbnail_cache_directory'] = <<<'EOT'
     $config['cops_thumbnail_handling'] must be ""
     "" : don't cache thumbnail
     "/tmp/cache/" (example) : will generate thumbnails in /tmp/cache/
+    true : will generate thumbnails under system temp dir
     BEWARE : it has to end with a /
     EOT;
 
@@ -587,6 +588,15 @@ $tooltips['cops_twig_cache_directory'] = <<<'EOT'
     The directory containing cached compiled Twig templates - must be writable by COPS
     "" : don't cache compiled Twig templates for server-side rendering
     "/tmp/cache/" (example) : will cache compiled templates in /tmp/cache/
+    true : will cache compiled templates under system temp dir
+    BEWARE : it has to end with a /
+    EOT;
+
+$tooltips['cops_dot_cache_directory'] = <<<'EOT'
+    The directory containing cached compiled doT templates - must be writable by COPS
+    "" : don't cache compiled doT templates for server-side rendering
+    "/tmp/cache/" (example) : will cache compiled templates in /tmp/cache/
+    true : will cache compiled templates under system temp dir
     BEWARE : it has to end with a /
     EOT;
 
