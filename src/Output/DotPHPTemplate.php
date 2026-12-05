@@ -37,6 +37,87 @@ class DotPHPTemplate extends BaseRenderer
     }
 
     /**
+     * Get the configured doT cache directory, or empty string if disabled
+     */
+    protected function getCacheDirectory(): string
+    {
+        $cacheDir = (string) $this->config('dot_cache_directory', '');
+        return trim($cacheDir);
+    }
+
+    /**
+     * Load a compiled doT template from cache, or compile (and cache if enabled)
+     * @param string $cacheKey
+     * @param string $templateFile
+     * @param array<string, string> $partialFiles
+     * @return \Closure|false
+     */
+    protected function loadOrCompileTemplate(string $cacheKey, string $templateFile, array $partialFiles = [])
+    {
+        $dot = $this->resolveTemplate($cacheKey, $templateFile, $partialFiles);
+        if ($dot instanceof \Closure) {
+            return static fn($it) => doT::runSafe(static fn() => $dot($it));
+        }
+        return $dot;
+    }
+
+    /**
+     * Resolve compiled template closure from cache or compile fresh
+     * @param string $cacheKey
+     * @param string $templateFile
+     * @param array<string, string> $partialFiles
+     * @return \Closure|false
+     */
+    protected function resolveTemplate(string $cacheKey, string $templateFile, array $partialFiles = [])
+    {
+        $cacheDir = $this->getCacheDirectory();
+        $cacheFile = $cacheDir !== '' ? rtrim($cacheDir, '/') . '/' . $cacheKey . '.php' : '';
+
+        if ($cacheFile !== '') {
+            $latestMtime = @filemtime($templateFile) ?: 0;
+            foreach ($partialFiles as $partialFile) {
+                $mtime = @filemtime($partialFile) ?: 0;
+                if ($mtime > $latestMtime) {
+                    $latestMtime = $mtime;
+                }
+            }
+            if (is_file($cacheFile) && (@filemtime($cacheFile) ?: 0) >= $latestMtime) {
+                $dot = require $cacheFile;
+                if ($dot instanceof \Closure) {
+                    return $dot;
+                }
+            }
+        }
+
+        $content = file_get_contents($templateFile);
+        $def = [];
+        foreach ($partialFiles as $key => $partialFile) {
+            $def[$key] = file_get_contents($partialFile);
+        }
+        $def = empty($def) ? null : $def;
+
+        $template = new doT();
+        if ($cacheFile !== '' && $template->save($cacheFile, $content, $def)) {
+            $dot = require $cacheFile;
+            if ($dot instanceof \Closure) {
+                return $dot;
+            }
+        }
+
+        return $template->template($content, $def);
+    }
+
+    /**
+     * Build a safe cache key for a template file
+     */
+    protected function buildCacheKey(string $templateFile, string $prefix = ''): string
+    {
+        $safeTheme = preg_replace('/[^a-zA-Z0-9_.-]/', '_', $this->theme);
+        $safeName = preg_replace('/[^a-zA-Z0-9_.-]/', '_', basename($templateFile, '.html'));
+        return $safeTheme . '_' . $prefix . $safeName . '_' . substr(md5($templateFile), 0, 8);
+    }
+
+    /**
      * Summary of getDotTemplate
      * @param string $templateFile
      * @return \Closure
@@ -45,11 +126,7 @@ class DotPHPTemplate extends BaseRenderer
     {
         // production mode was required here for issue seblucas/cops#392
         //error_reporting(E_ALL & ~E_DEPRECATED);
-        $headcontent = file_get_contents($templateFile);
-        $template = new doT();
-        $dot = $template->template($headcontent, null);
-
-        return $dot;
+        return $this->loadOrCompileTemplate($this->buildCacheKey($templateFile), $templateFile);
     }
 
     /**
@@ -60,31 +137,27 @@ class DotPHPTemplate extends BaseRenderer
      */
     public function serverSide($data, $name = 'page.html')
     {
-        $themeDir = $this->config('templates_directory') . $this->theme . '/';
-        // Get the templates
-        $header = file_get_contents($themeDir . 'header.html');
-        $footer = file_get_contents($themeDir . 'footer.html');
-        $main = file_get_contents($themeDir . 'main.html');
-        $bookdetail = file_get_contents($themeDir . 'bookdetail.html');
-        $page = file_get_contents($themeDir . $name);
+        if (empty($data)) {
+            return null;
+        }
 
-        // Generate the function for the template
-        $template = new doT();
-        $dot = $template->template($page, ['bookdetail' => $bookdetail,
-            'header' => $header,
-            'footer' => $footer,
-            'main' => $main]);
+        $themeDir = $this->config('templates_directory') . $this->theme . '/';
+        $partialFiles = [
+            'bookdetail' => $themeDir . 'bookdetail.html',
+            'header' => $themeDir . 'header.html',
+            'footer' => $themeDir . 'footer.html',
+            'main' => $themeDir . 'main.html',
+        ];
+        $templateFile = $themeDir . $name;
+
+        $dot = $this->loadOrCompileTemplate($this->buildCacheKey($templateFile, 'serverside_'), $templateFile, $partialFiles);
         // If there is a syntax error in the function created
         // $dot will be equal to FALSE
         if (!$dot) {
             return false;
         }
         // Execute the template
-        if (!empty($data)) {
-            return $dot($data);
-        }
-
-        return null;
+        return $dot($data);
     }
 
     /**

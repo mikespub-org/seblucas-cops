@@ -127,6 +127,72 @@ class HtmlRendererTest extends TestCase
         $this->assertStringContainsString($expected, $output);
     }
 
+    public function testDotTemplateCache(): void
+    {
+        $cacheDir = sys_get_temp_dir() . '/cops_test_dot_cache_' . bin2hex(random_bytes(4)) . '/';
+        mkdir($cacheDir, 0o750, true);
+
+        try {
+            foreach (['default', 'bootstrap2', 'bootstrap5'] as $templateName) {
+                $cookie = ['template' => $templateName];
+                $request = Request::build([], null, ['HTTP_USER_AGENT' => 'Kindle/1.0'], null, $cookie);
+                $data = new HtmlRenderer()->getTemplateData($request);
+                $pageData = new JsonRenderer()->getJson($request, true);
+                $fileHtmlPath = dirname(__DIR__, 2) . '/templates/' . $templateName . '/file.html';
+
+                // Uncached baseline
+                Config::set('dot_cache_directory', '');
+                $uncached = new DotPHPTemplate($request);
+                $expectedHead = ($uncached->getDotTemplate($fileHtmlPath))($data);
+                $expectedBody = $uncached->serverSide($pageData);
+
+                // Cached compilation + execution
+                Config::set('dot_cache_directory', $cacheDir);
+                $cached = new DotPHPTemplate($request);
+                $actualHead = ($cached->getDotTemplate($fileHtmlPath))($data);
+                $actualBody = $cached->serverSide($pageData);
+
+                $this->assertSame($expectedHead, $actualHead);
+                $this->assertSame($expectedBody, $actualBody);
+            }
+
+            $cachedFiles = glob($cacheDir . '*.php') ?: [];
+            $this->assertCount(6, $cachedFiles);
+
+            // Cache hit: sentinel marker in cached file is preserved on second load
+            $defaultFiles = glob($cacheDir . 'default_file_*.php') ?: [];
+            $this->assertCount(1, $defaultFiles);
+            $targetCache = $defaultFiles[0];
+            $originalContent = file_get_contents($targetCache);
+            $this->assertNotFalse($originalContent);
+            $markedContent = str_replace("<?php\n", "<?php\n// cache-hit-marker\n", $originalContent);
+            file_put_contents($targetCache, $markedContent);
+            touch($targetCache, time() + 60);
+            clearstatcache(true, $targetCache);
+
+            $request = Request::build([], null, ['HTTP_USER_AGENT' => 'Kindle/1.0'], null, ['template' => 'default']);
+            $cached = new DotPHPTemplate($request);
+            $cached->getDotTemplate(dirname(__DIR__, 2) . '/templates/default/file.html');
+            $this->assertStringContainsString('// cache-hit-marker', (string) file_get_contents($targetCache));
+
+            // Cache invalidation: older cache mtime triggers recompile
+            touch($targetCache, 1000);
+            clearstatcache(true, $targetCache);
+            $cached->getDotTemplate(dirname(__DIR__, 2) . '/templates/default/file.html');
+            $this->assertStringNotContainsString('// cache-hit-marker', (string) file_get_contents($targetCache));
+        } finally {
+            Config::set('dot_cache_directory', '');
+            foreach (glob($cacheDir . '*') ?: [] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            if (is_dir($cacheDir)) {
+                rmdir($cacheDir);
+            }
+        }
+    }
+
     /**
      * Summary of testTwigServerSide
      * @param mixed $templateName
