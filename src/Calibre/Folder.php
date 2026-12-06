@@ -79,8 +79,8 @@ class Folder extends Category
             throw new Exception('Invalid folder id ' . $post->id);
         }
         parent::__construct($post, $dbContext);
-        // @todo $this->config is not defined here yet
-        $this->root = $post->root ?? Config::get('browse_books_directory', '');
+        // $this->config is set in Base constructor here
+        $this->root = $post->root ?? $this->config('browse_books_directory', '');
     }
 
     /**
@@ -165,7 +165,7 @@ class Folder extends Category
             // for FetchHandler
             $iterator = new \FilesystemIterator($folderPath);
         }
-        $allowed = array_map(strtolower(...), Config::get('prefered_format'));
+        $allowed = array_map(strtolower(...), $this->config('prefered_format'));
         $fileList = [];
         $metaList = [];
         $coverList = [];
@@ -555,7 +555,7 @@ class Folder extends Category
         $sorted = $folder->orderBy ?? 'title';
         usort($bookList, fn($a, $b) => strcmp($a->{$sorted}, $b->{$sorted}));
         $totalNumber = count($bookList);
-        $numberPerPage = Config::get('max_item_per_page');
+        $numberPerPage = Config::getFrom($folder->getConfig(), 'max_item_per_page');
         if ($numberPerPage != -1 && $n != -1) {
             $bookList = array_slice($bookList, ($n - 1) * $numberPerPage, $numberPerPage);
         }
@@ -597,7 +597,7 @@ class Folder extends Category
     /**
      * Summary of getRootFolder
      * @param ?string $root
-     * @param ?DatabaseContext $dbContext - not used here
+     * @param ?DatabaseContext $dbContext - only used for config here
      * @param ?string $locale
      * @return Folder
      */
@@ -613,7 +613,7 @@ class Folder extends Category
     /**
      * Summary of getBookByFolderPath
      * @param string $path
-     * @param DatabaseContext $dbContext - not really used here
+     * @param DatabaseContext $dbContext - only used for config here
      * @param ?string $locale
      * @throws \InvalidArgumentException
      * @return Book
@@ -625,7 +625,7 @@ class Folder extends Category
         if ($folderId == '.') {
             $folderId = '0';
         }
-        $root = Config::get('browse_books_directory', '');
+        $root = Config::getFrom($dbContext->getConfig(), 'browse_books_directory', '');
         if (empty($root) || !is_dir($root)) {
             throw new InvalidArgumentException("Invalid Root");
         }
@@ -737,7 +737,7 @@ class Folder extends Category
         $content = file_get_contents($fileName);
         $data = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
         unset($content);
-        $allowed = array_map(strtolower(...), Config::get('prefered_format'));
+        $allowed = array_map(strtolower(...), $this->config('prefered_format'));
         $fileList = [];
         $metaList = [];
         $coverList = [];
