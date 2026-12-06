@@ -10,8 +10,10 @@
 
 namespace SebLucas\Cops\Output;
 
+use SebLucas\Cops\Database\DatabaseContext;
 use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
+use SebLucas\Cops\Input\RequestConfig;
 
 class ImageResponse extends FileResponse
 {
@@ -95,7 +97,8 @@ class ImageResponse extends FileResponse
      */
     public function checkCache()
     {
-        $cachePath = static::getCachePath($this->uuid, $this->width, $this->height, $this->type, $this->database);
+        $dbContext = new DatabaseContext($this->database, $this->request?->getConfig());
+        $cachePath = static::getCachePath($this->uuid, $this->width, $this->height, $this->type, $dbContext);
 
         if ($cachePath !== null && file_exists($cachePath)) {
             $mime = ($this->type == 'jpg') ? 'image/jpeg' : 'image/png';
@@ -270,21 +273,15 @@ class ImageResponse extends FileResponse
      * @param ?int $width
      * @param ?int $height
      * @param string $type
-     * @param ?int $database cache per database for cover files - @todo handle multiple user/database setup
+     * @param ?DatabaseContext $dbContext cache per database for cover files
      * @return ?string
      */
-    public static function getCachePath($uuid, $width, $height, $type = 'jpg', $database = null)
+    public static function getCachePath($uuid, $width, $height, $type = 'jpg', $dbContext = null)
     {
         // moved some of the thumbnail cache from fetch.php to Cover
         //by default, we don't cache
-        $cachePath = Config::get('thumbnail_cache_directory');
+        $cachePath = static::getCacheDirectory($dbContext?->getConfig());
         if (empty($cachePath)) {
-            return null;
-        }
-        if ('1' === (string) $cachePath) {
-            $cachePath = sys_get_temp_dir() . '/cops-cache/thumbs/';
-        }
-        if (!is_dir($cachePath) && !mkdir($cachePath, 0o700, true)) {
             return null;
         }
 
@@ -292,13 +289,14 @@ class ImageResponse extends FileResponse
             return null;
         }
 
+        $database = $dbContext?->getDatabase();
         //if multiple databases, add a subfolder with the database ID
         $cachePath .= !is_null($database) ? 'db-' . $database . DIRECTORY_SEPARATOR : '';
         //when there are lots of thumbnails, it's better to save files in subfolders, so if the book's uuid is
         //"01234567-89ab-cdef-0123-456789abcdef", we will save the thumbnail in .../0/12/34567-89ab-cdef-0123-456789abcdef-...
         $cachePath .= substr($uuid, 0, 1) . DIRECTORY_SEPARATOR . substr($uuid, 1, 2) . DIRECTORY_SEPARATOR;
         //check if cache folder exists or create it
-        if (file_exists($cachePath) || mkdir($cachePath, 0o700, true)) {
+        if (file_exists($cachePath) || mkdir($cachePath, 0o755, true)) {
             //we name the thumbnail from the book's uuid and it's dimensions (width and/or height)
             $thumbnailCacheName = substr($uuid, 3) . '-' . strval($width) . 'x' . strval($height) . '.' . $type;
             $cachePath = $cachePath . $thumbnailCacheName;
@@ -308,6 +306,22 @@ class ImageResponse extends FileResponse
         }
 
         return $cachePath;
+    }
+
+    /**
+     * Get the configured thumbnail cache directory, or empty string if disabled
+     * @param ?RequestConfig $config cache per database for cover files
+     */
+    public static function getCacheDirectory($config = null): string
+    {
+        $cacheDir = (string) Config::getFrom($config, 'thumbnail_cache_directory', '');
+        if ('1' === $cacheDir) {
+            $cacheDir = sys_get_temp_dir() . '/cops-cache/thumbs/';
+            if (!is_dir($cacheDir) && !mkdir($cacheDir, 0o755, true)) {
+                return '';
+            }
+        }
+        return trim($cacheDir);
     }
 
     /**

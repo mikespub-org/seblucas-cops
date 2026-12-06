@@ -15,6 +15,7 @@ use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
 use SebLucas\Cops\Middleware\AdminMiddleware;
 use SebLucas\Cops\Output\Format;
+use SebLucas\Cops\Output\ImageResponse;
 use SebLucas\Cops\Output\Response;
 use SebLucas\Cops\Output\TwigTemplate;
 use Exception;
@@ -79,8 +80,8 @@ class AdminHandler extends BaseHandler
      */
     public function handleAdmin($request, $response)
     {
-        $cachePath = $this->config('thumbnail_cache_directory');
-        [$count, $size] = $this->getCacheSize($cachePath);
+        $cachePath = ImageResponse::getCacheDirectory($request->getConfig());
+        [$count, $size] = $this->getThumbnailCacheSize($cachePath);
         $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
         $updated = $this->getUpdatedConfig();
         $writable = $this->isLocalConfigWritable();
@@ -111,7 +112,7 @@ class AdminHandler extends BaseHandler
         $actions[] = [
             'url' => self::route('admin-clearcache'),
             'title' => 'Clear Thumbnail Cache',
-            'description' => 'with ' . $count . ' files (' . $size . ' MB)',
+            'description' => 'Directory ' . $cachePath . ' with ' . $count . ' files (' . $size . ' MB)',
         ];
         $config_desc = 'with ' . count($updated) . ' modified config settings';
         if (!$writable) {
@@ -150,9 +151,9 @@ class AdminHandler extends BaseHandler
      */
     public function handleClearCache($request, $response)
     {
-        $cachePath = $this->config('thumbnail_cache_directory');
-        [$count, $size] = $this->getCacheSize($cachePath, true);
-        if (empty($count)) {
+        $cachePath = ImageResponse::getCacheDirectory($request->getConfig());
+        [$count, $size] = $this->getThumbnailCacheSize($cachePath, true);
+        if (empty($cachePath)) {
             $content = 'Clear Thumbnail Cache - no cache directory';
         } elseif ($count < 0) {
             $content = 'Clear Thumbnail Cache - invalid cache directory';
@@ -176,16 +177,10 @@ class AdminHandler extends BaseHandler
      * @return array{0: int, 1: int}
      * @see \SebLucas\Cops\Output\ImageResponse::getCachePath()
      */
-    public function getCacheSize($cachePath, $delete = false)
+    public function getThumbnailCacheSize($cachePath, $delete = false)
     {
         if (empty($cachePath)) {
             return [0, 0];
-        }
-        if ('1' === (string) $cachePath) {
-            $cachePath = sys_get_temp_dir() . '/cops-cache/thumbs/';
-        }
-        if (!is_dir($cachePath) && !mkdir($cachePath, 0o700, true)) {
-            return [-1, -1];
         }
         $count = 0;
         $size = 0;

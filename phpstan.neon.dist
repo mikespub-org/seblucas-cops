@@ -11,6 +11,7 @@ parameters:
     bootstrapFiles:
         - vendor/autoload.php
     excludePaths:
+        - data/*
         - vendor/*
         - resources/adminer/sqlite.php
         - tests/WebDriverTestCase.php

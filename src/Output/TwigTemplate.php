@@ -12,6 +12,7 @@ namespace SebLucas\Cops\Output;
 
 use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
+use SebLucas\Cops\Input\RequestConfig;
 
 /**
  * Use Twig template engine
@@ -52,7 +53,7 @@ class TwigTemplate extends BaseRenderer
     {
         $loader = new \Twig\Loader\FilesystemLoader($templateDir);
         $options = [];
-        $cacheDir = $this->config('twig_cache_directory');
+        $cacheDir = self::getCacheDirectory($this->getConfig());
         if (!empty($cacheDir)) {
             $options['cache'] = $cacheDir;
         }
@@ -71,6 +72,22 @@ class TwigTemplate extends BaseRenderer
         $twig->addFunction($function);
 
         return $twig;
+    }
+
+    /**
+     * Get the configured Twig cache directory, or empty string if disabled
+     * @param ?RequestConfig $config
+     */
+    public static function getCacheDirectory($config = null): string
+    {
+        $cacheDir = (string) Config::getFrom($config, 'twig_cache_directory', '');
+        if ('1' === $cacheDir) {
+            $cacheDir = sys_get_temp_dir() . '/cops-cache/twig/';
+            if (!is_dir($cacheDir) && !mkdir($cacheDir, 0o755, true)) {
+                return '';
+            }
+        }
+        return trim($cacheDir);
     }
 
     /**

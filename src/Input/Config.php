@@ -79,7 +79,7 @@ class Config
 
     /**
      * Summary of getFrom
-     * @param mixed $config
+     * @param ?RequestConfig $config
      * @param string $name
      * @param mixed $default
      * @return mixed

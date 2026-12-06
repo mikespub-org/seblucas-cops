@@ -10,7 +10,9 @@
 
 namespace SebLucas\Cops\Output;
 
+use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
+use SebLucas\Cops\Input\RequestConfig;
 use SebLucas\Template\doT;
 
 /**
@@ -38,10 +40,17 @@ class DotPHPTemplate extends BaseRenderer
 
     /**
      * Get the configured doT cache directory, or empty string if disabled
+     * @param ?RequestConfig $config
      */
-    protected function getCacheDirectory(): string
+    public static function getCacheDirectory($config = null): string
     {
-        $cacheDir = (string) $this->config('dot_cache_directory', '');
+        $cacheDir = (string) Config::getFrom($config, 'dot_cache_directory', '');
+        if ('1' === $cacheDir) {
+            $cacheDir = sys_get_temp_dir() . '/cops-cache/dot/';
+            if (!is_dir($cacheDir) && !mkdir($cacheDir, 0o755, true)) {
+                return '';
+            }
+        }
         return trim($cacheDir);
     }
 
@@ -70,7 +79,7 @@ class DotPHPTemplate extends BaseRenderer
      */
     protected function resolveTemplate(string $cacheKey, string $templateFile, array $partialFiles = [])
     {
-        $cacheDir = $this->getCacheDirectory();
+        $cacheDir = self::getCacheDirectory($this->getConfig());
         $cacheFile = $cacheDir !== '' ? rtrim($cacheDir, '/') . '/' . $cacheKey . '.php' : '';
 
         if ($cacheFile !== '') {

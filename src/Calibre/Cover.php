@@ -302,8 +302,7 @@ class Cover
             // @todo get thumbnail cache path here?
             if ($thumb == "opds") {
                 $uuid = $this->book->uuid;
-                $database = $this->databaseId;
-                $filePath = ImageResponse::getCachePath($uuid, null, $height, $ext, $database);
+                $filePath = ImageResponse::getCachePath($uuid, null, $height, $ext, $this->book->getDbContext());
             } else {
                 $filePath = null;
             }
