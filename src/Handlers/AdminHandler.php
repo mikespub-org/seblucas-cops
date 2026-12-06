@@ -13,7 +13,9 @@ namespace SebLucas\Cops\Handlers;
 use SebLucas\Cops\Database\DatabaseContext;
 use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
+use SebLucas\Cops\Input\RequestConfig;
 use SebLucas\Cops\Middleware\AdminMiddleware;
+use SebLucas\Cops\Output\DotPHPTemplate;
 use SebLucas\Cops\Output\Format;
 use SebLucas\Cops\Output\ImageResponse;
 use SebLucas\Cops\Output\Response;
@@ -114,6 +116,26 @@ class AdminHandler extends BaseHandler
             'title' => 'Clear Thumbnail Cache',
             'description' => 'Directory ' . $cachePath . ' with ' . $count . ' files (' . $size . ' MB)',
         ];
+        $cachePath = DotPHPTemplate::getCacheDirectory($request->getConfig());
+        if (!empty($cachePath)) {
+            [$count, $size] = $this->getDotPHPCacheSize($cachePath);
+            $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
+            $actions[] = [
+                'url' => self::route('admin-clearcache', ['cache' => 'dot']),
+                'title' => 'Clear DoT PHP Template Cache',
+                'description' => 'Directory ' . $cachePath . ' with ' . $count . ' files (' . $size . ' MB)',
+            ];
+        }
+        $cachePath = TwigTemplate::getCacheDirectory($request->getConfig());
+        if (!empty($cachePath)) {
+            [$count, $size] = $this->getTwigCacheSize($cachePath);
+            $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
+            $actions[] = [
+                'url' => self::route('admin-clearcache', ['cache' => 'twig']),
+                'title' => 'Clear Twig Template Cache',
+                'description' => 'Directory ' . $cachePath . ' with ' . $count . ' files (' . $size . ' MB)',
+            ];
+        }
         $config_desc = 'with ' . count($updated) . ' modified config settings';
         if (!$writable) {
             $config_desc .= ' (read-only)';
@@ -151,16 +173,12 @@ class AdminHandler extends BaseHandler
      */
     public function handleClearCache($request, $response)
     {
-        $cachePath = ImageResponse::getCacheDirectory($request->getConfig());
-        [$count, $size] = $this->getThumbnailCacheSize($cachePath, true);
-        if (empty($cachePath)) {
-            $content = 'Clear Thumbnail Cache - no cache directory';
-        } elseif ($count < 0) {
-            $content = 'Clear Thumbnail Cache - invalid cache directory';
-        } else {
-            $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
-            $content = 'Clear Thumbnail Cache - DONE with ' . $count . ' files (' . $size . ' MB)';
-        }
+        $cache = $request->get('cache', '');
+        $content = match ($cache) {
+            'dot' => $this->clearDotPHPCache($request->getConfig()),
+            'twig' => $this->clearTwigCache($request->getConfig()),
+            default => $this->clearThumbnailCache($request->getConfig()),
+        };
         $data = [
             'title' => 'Clear Cache',
             'content' => $content,
@@ -171,7 +189,7 @@ class AdminHandler extends BaseHandler
     }
 
     /**
-     * Summary of getCacheSize
+     * Summary of getThumbnailCacheSize
      * @param string $cachePath
      * @param bool $delete default false
      * @return array{0: int, 1: int}
@@ -187,7 +205,7 @@ class AdminHandler extends BaseHandler
         // GLOB_BRACE is not available in Alpine Linux
         if (defined('\GLOB_BRACE')) {
             // cache/db-0/0/12/34567-89ab-cdef-0123-456789abcdef-...jpg
-            foreach (glob($cachePath . '/db-*/?/??/*.{jpg,png}', \GLOB_BRACE) as $filePath) {
+            foreach (glob($cachePath . 'db-*/?/??/*.{jpg,png}', \GLOB_BRACE) as $filePath) {
                 if ($delete && unlink($filePath)) {
                     continue;
                 }
@@ -195,14 +213,14 @@ class AdminHandler extends BaseHandler
                 $size += filesize($filePath);
             }
         } else {
-            foreach (glob($cachePath . '/db-*/?/??/*.jpg') as $filePath) {
+            foreach (glob($cachePath . 'db-*/?/??/*.jpg') as $filePath) {
                 if ($delete && unlink($filePath)) {
                     continue;
                 }
                 $count += 1;
                 $size += filesize($filePath);
             }
-            foreach (glob($cachePath . '/db-*/?/??/*.png') as $filePath) {
+            foreach (glob($cachePath . 'db-*/?/??/*.png') as $filePath) {
                 if ($delete && unlink($filePath)) {
                     continue;
                 }
@@ -211,6 +229,116 @@ class AdminHandler extends BaseHandler
             }
         }
         return [$count, $size];
+    }
+
+    /**
+     * Summary of getDotPHPCacheSize
+     * @param string $cachePath
+     * @param bool $delete default false
+     * @return array{0: int, 1: int}
+     * @see \SebLucas\Cops\Output\DotPHPTemplate::buildCacheKey()
+     */
+    public function getDotPHPCacheSize($cachePath, $delete = false)
+    {
+        if (empty($cachePath)) {
+            return [0, 0];
+        }
+        $count = 0;
+        $size = 0;
+        // cache/theme_prefix_name_01234567...php
+        foreach (glob($cachePath . '*.php') as $filePath) {
+            if ($delete && unlink($filePath)) {
+                continue;
+            }
+            $count += 1;
+            $size += filesize($filePath);
+        }
+        return [$count, $size];
+    }
+
+    /**
+     * Summary of getTwigCacheSize
+     * @param string $cachePath
+     * @param bool $delete default false
+     * @return array{0: int, 1: int}
+     * @see \Twig\Cache\FilesystemCache::generateKey()
+     */
+    public function getTwigCacheSize($cachePath, $delete = false)
+    {
+        if (empty($cachePath)) {
+            return [0, 0];
+        }
+        $count = 0;
+        $size = 0;
+        // cache/01/0123456789abcdef...php
+        foreach (glob($cachePath . '??/*.php') as $filePath) {
+            if ($delete && unlink($filePath)) {
+                continue;
+            }
+            $count += 1;
+            $size += filesize($filePath);
+        }
+        return [$count, $size];
+    }
+
+    /**
+     * Summary of clearThumbnailCache
+     * @param RequestConfig $config
+     * @return string
+     */
+    public function clearThumbnailCache($config)
+    {
+        $cachePath = ImageResponse::getCacheDirectory($config);
+        [$count, $size] = $this->getThumbnailCacheSize($cachePath, true);
+        if (empty($cachePath)) {
+            $content = 'Clear Thumbnail Cache - no cache directory';
+        } elseif ($count < 0) {
+            $content = 'Clear Thumbnail Cache - invalid cache directory';
+        } else {
+            $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
+            $content = 'Clear Thumbnail Cache - DONE with ' . $count . ' files (' . $size . ' MB)';
+        }
+        return $content;
+    }
+
+    /**
+     * Summary of clearDotPHPCache
+     * @param RequestConfig $config
+     * @return string
+     */
+    public function clearDotPHPCache($config)
+    {
+        $cachePath = DotPHPTemplate::getCacheDirectory($config);
+        [$count, $size] = $this->getDotPHPCacheSize($cachePath, true);
+        if (empty($cachePath)) {
+            $content = 'Clear DoT PHP Template Cache - no cache directory';
+        } elseif ($count < 0) {
+            $content = 'Clear DoT PHP Template Cache - invalid cache directory';
+        } else {
+            $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
+            $content = 'Clear DoT PHP Template Cache - DONE with ' . $count . ' files (' . $size . ' MB)';
+        }
+        return $content;
+    }
+
+    /**
+     * Summary of clearTwigCache
+     * @param RequestConfig $config
+     * @return string
+     */
+    public function clearTwigCache($config)
+    {
+        $cachePath = TwigTemplate::getCacheDirectory($config);
+        [$count, $size] = $this->getTwigCacheSize($cachePath, true);
+        if (empty($cachePath)) {
+            $content = 'Clear Twig Template Cache - no cache directory';
+        } elseif ($count < 0) {
+            $content = 'Clear Twig Template Cache - invalid cache directory';
+        } else {
+            $size = $size > 0 ? sprintf('%.3f', $size / 1024 / 1024) : $size;
+            $content = 'Clear Twig Template Cache - DONE with ' . $count . ' files (' . $size . ' MB)';
+        }
+        return $content;
     }
 
     /**
