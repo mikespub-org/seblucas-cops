@@ -24,7 +24,7 @@ An adapter acts as a bridge between the COPS core application and a host framewo
 
 The integration relies on several key classes:
 
-*   **`Input\RequestContext.php`**: This class holds all the contextual information for a single request, including the `Request` object, the matched route, and access to services like the configuration and the router. It is created at the beginning of the request lifecycle.
+*   **`Framework\RequestContext.php`**: This class holds all the contextual information for a single request, including the `Request` object, the matched route, and access to services like the configuration and the router. This allows passing a consistent context to `Handlers` and `Middleware`, facilitating integration with different frameworks (via Adapters). It is created at the beginning of the request lifecycle.
 
 *   **`Handlers\HandlerManager.php`**: This class is a factory and registry for all the `BaseHandler` implementations in COPS. It discovers handlers, creates instances of them, and provides their routes to the adapter for registration.
 

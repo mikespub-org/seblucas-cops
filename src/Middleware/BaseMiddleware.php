@@ -10,9 +10,9 @@
 
 namespace SebLucas\Cops\Middleware;
 
+use SebLucas\Cops\Framework\HasContextInterface;
+use SebLucas\Cops\Framework\HasContextTrait;
 use SebLucas\Cops\Handlers\BaseHandler;
-use SebLucas\Cops\Input\HasContextInterface;
-use SebLucas\Cops\Input\HasContextTrait;
 use SebLucas\Cops\Input\Request;
 use SebLucas\Cops\Output\Response;
 

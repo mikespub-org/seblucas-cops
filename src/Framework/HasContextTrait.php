@@ -1,6 +1,6 @@
 <?php
 
-namespace SebLucas\Cops\Input;
+namespace SebLucas\Cops\Framework;
 
 /**
  * Trait for classes that have a context

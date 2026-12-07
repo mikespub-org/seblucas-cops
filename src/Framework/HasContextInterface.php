@@ -1,10 +1,10 @@
 <?php
 
-namespace SebLucas\Cops\Input;
+namespace SebLucas\Cops\Framework;
 
 /**
  * Interface for classes that have a context
- * @see \SebLucas\Cops\Input\HasContextTrait
+ * @see \SebLucas\Cops\Framework\HasContextTrait
  */
 interface HasContextInterface
 {

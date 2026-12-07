@@ -10,10 +10,10 @@
 
 namespace SebLucas\Cops\Middleware;
 
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\BaseHandler;
 use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Output\Response;
 use SebLucas\Cops\Routing\UriGenerator;
 use SebLucas\Cops\Calibre\User;

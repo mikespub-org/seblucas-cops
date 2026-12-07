@@ -8,11 +8,16 @@
  * @author     mikespub
  */
 
-namespace SebLucas\Cops\Input;
+namespace SebLucas\Cops\Framework;
 
 use SebLucas\Cops\Database\DatabaseContext;
 use SebLucas\Cops\Handlers\HandlerManager;
 use SebLucas\Cops\Handlers\BaseHandler;
+use SebLucas\Cops\Input\Config;
+use SebLucas\Cops\Input\Request;
+use SebLucas\Cops\Input\RequestConfig;
+use SebLucas\Cops\Input\SessionInterface;
+use SebLucas\Cops\Input\Session;
 use SebLucas\Cops\Routing\RouterInterface;
 use SebLucas\Cops\Routing\Routing;
 use SebLucas\Cops\Routing\UriGenerator;

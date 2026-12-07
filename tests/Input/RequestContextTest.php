@@ -10,9 +10,8 @@
 
 namespace SebLucas\Cops\Tests\Input;
 
-use SebLucas\Cops\Input\Config;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Input\Request;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Routing\UriGenerator;
 
 require_once dirname(__DIR__, 2) . '/config/test.php';

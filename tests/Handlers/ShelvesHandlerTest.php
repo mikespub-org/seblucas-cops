@@ -13,10 +13,10 @@ require_once dirname(__DIR__, 2) . '/config/test.php';
 
 use PHPUnit\Framework\TestCase;
 use SebLucas\Cops\Calibre\BookShelf;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\ShelvesHandler;
 use SebLucas\Cops\Input\Config;
 use SebLucas\Cops\Input\Request;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Input\SessionInterface;
 use SebLucas\Cops\Output\Response;
 

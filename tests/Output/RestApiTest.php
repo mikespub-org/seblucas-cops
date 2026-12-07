@@ -12,12 +12,12 @@ namespace SebLucas\Cops\Tests\Output;
 
 use SebLucas\Cops\Calibre\Metadata;
 use SebLucas\Cops\Framework\Framework;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\CheckHandler;
 use SebLucas\Cops\Handlers\FetchHandler;
 use SebLucas\Cops\Handlers\HtmlHandler;
 use SebLucas\Cops\Handlers\RestApiHandler;
 use SebLucas\Cops\Handlers\ZipFsHandler;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Output\RestApiProvider;
 use SebLucas\Cops\Tests\Routing\RouteTest;
 

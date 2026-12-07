@@ -12,9 +12,6 @@ The `Request` class encapsulates the HTTP request information (query parameters,
 
 There is also a `ProxyRequest` subclass that handles trusted proxy headers (like `X-Forwarded-For`) to correctly determine the client IP and base URL when running behind a reverse proxy.
 
-### RequestContext
-The `RequestContext` class holds the context for the current request execution. It bundles the `Request` object with other essential services like the `Router` and the matched route information. This allows passing a consistent context to `Handlers` and `Middleware`, facilitating integration with different frameworks (via Adapters).
-
 ## Architecture Fit
 
 1.  **Initialization**: The `Framework` (or Adapter) initializes `Config` and creates a `Request` object from PHP globals.

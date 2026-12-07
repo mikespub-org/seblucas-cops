@@ -2,9 +2,9 @@
 
 namespace SebLucas\Cops\Framework\Controller;
 
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\HandlerManager;
 use SebLucas\Cops\Input\Request as CopsRequest;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Routing\RouterInterface;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;

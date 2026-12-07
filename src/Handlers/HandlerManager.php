@@ -2,7 +2,7 @@
 
 namespace SebLucas\Cops\Handlers;
 
-use SebLucas\Cops\Input\RequestContext;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Middleware\BaseMiddleware;
 
 /**

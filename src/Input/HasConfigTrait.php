@@ -2,6 +2,8 @@
 
 namespace SebLucas\Cops\Input;
 
+use SebLucas\Cops\Framework\RequestContext;
+
 /**
  * Trait for classes that use Config::get() or RequestConfig->get()
  * for request-dependent config based on username and/or database

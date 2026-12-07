@@ -543,7 +543,7 @@ class Request
 
     /**
      * Get handler class corresponding to _handler param
-     * @see \SebLucas\Cops\Input\RequestContext::resolveHandlerName()
+     * @see \SebLucas\Cops\Framework\RequestContext::resolveHandlerName()
      * @return class-string<BaseHandler>
      */
     public function getHandler()

@@ -6,9 +6,9 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request as LaravelRequest;
 use Illuminate\Http\Response as LaravelResponse;
 use Illuminate\Routing\Router as LaravelRouter;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\HandlerManager;
 use SebLucas\Cops\Input\Request as CopsRequest;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Routing\RouterInterface;
 
 /**

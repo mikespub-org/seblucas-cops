@@ -11,7 +11,7 @@
 namespace SebLucas\Cops\Tests\Handlers;
 
 use SebLucas\Cops\Handlers\GraphQLHandler;
-use SebLucas\Cops\Input\RequestContext;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Output\GraphQLExecutor;
 
 require_once dirname(__DIR__, 2) . '/config/test.php';

@@ -10,9 +10,9 @@
 
 namespace SebLucas\Cops\Framework;
 
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\BaseHandler;
 use SebLucas\Cops\Handlers\HandlerManager;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Input\Request;
 use SebLucas\Cops\Middleware\AuthMiddleware;
 use SebLucas\Cops\Output\Response;

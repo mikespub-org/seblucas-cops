@@ -4,9 +4,9 @@ namespace SebLucas\Cops\Framework\Action;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use SebLucas\Cops\Framework\RequestContext;
 use SebLucas\Cops\Handlers\HandlerManager;
 use SebLucas\Cops\Input\Request as CopsRequest;
-use SebLucas\Cops\Input\RequestContext;
 use SebLucas\Cops\Routing\RouterInterface;
 use Slim\Routing\RouteContext;
 
