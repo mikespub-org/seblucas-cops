@@ -61,7 +61,7 @@ class GraphQLHandlerTest extends TestCase
         $headers = headers_list();
         $output = ob_get_clean();
 
-        $expected = '<title>GraphiQL 5 with React 19 and GraphiQL Explorer</title>';
+        $expected = '<title>GraphiQL 6 with React 19</title>';
         $this->assertEquals(0, count($headers));
         $this->assertStringContainsString($expected, $output);
     }

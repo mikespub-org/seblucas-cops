@@ -7,13 +7,19 @@ x.x.x - TODO
   * Changes in config/default.php file:
     - new $config['cops_customize'] for default customize values per user (TODO)
   * Experiment with default customize values per user (TODO)
-  * Upgrade npm-asset/bootstrap 3.4.1 to 5.3.8
-  * Upgrade npm-asset/jquery 3.7.1 to 4.0.0
+  * Upgrade npm-asset/bootstrap 3.4.1 to 5.3.9
+  * Upgrade npm-asset/jquery 3.8.0 to 4.1.0
 
 3.8.x - 2026xxxx Maintenance release for 3.x (PHP >= 8.2)
   * ...
 
 4.x.x - 2026xxxx 
+  * Changes in config/default.php file:
+    - new $config['cops_dot_cache_directory'] to cache compiled doT templates
+  * Update php/npm packages and templates
+  * Move RequestContext class to Framework namespace
+  * Clear Twig and doT template cache dirs in admin handler
+  * Compile server-side doT templates and save in cache dir
   * Add statistics in REST API - see PR #186 from @dunxd
 
 4.6.1 - 20261026 Add virtual shelves + fix issues
