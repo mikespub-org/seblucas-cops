@@ -11,7 +11,13 @@
 namespace SebLucas\Cops\Tests\Input;
 
 use SebLucas\Cops\Framework\RequestContext;
+use SebLucas\Cops\Handlers\CheckHandler;
+use SebLucas\Cops\Handlers\ErrorHandler;
+use SebLucas\Cops\Handlers\HtmlHandler;
+use SebLucas\Cops\Handlers\JsonHandler;
 use SebLucas\Cops\Input\Request;
+use SebLucas\Cops\Output\Response;
+use SebLucas\Cops\Routing\RouterInterface;
 use SebLucas\Cops\Routing\UriGenerator;
 
 require_once dirname(__DIR__, 2) . '/config/test.php';
@@ -19,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 
 class RequestContextTest extends TestCase
 {
-    private string $testConfigFile;
+    private string $testConfigFile = '';
 
     protected function setUp(): void
     {
@@ -35,7 +41,7 @@ class RequestContextTest extends TestCase
     protected function tearDown(): void
     {
         // Clean up test config file if it exists
-        if (file_exists($this->testConfigFile)) {
+        if (!empty($this->testConfigFile) && file_exists($this->testConfigFile)) {
             unlink($this->testConfigFile);
         }
         // Reset UriGenerator state after each test
@@ -245,5 +251,108 @@ class RequestContextTest extends TestCase
         // Verify locale has been reset and recalculated to 'ru' from config
         $this->assertEquals('ru', $request->locale);
         $this->assertEquals('ru', $context->getRequest()->locale);
+    }
+
+    public function testConstructorDefaultsAndNullableGetHandler(): void
+    {
+        $request = new Request(false);
+        $context = new RequestContext($request);
+
+        $this->assertNull($request->getConfig());
+        $this->assertNull($context->getHandler());
+    }
+
+    public function testMatchRequestSuccessAndExceptionFallback(): void
+    {
+        $request = new Request(false);
+        $request->setPath('/check');
+        $context = new RequestContext($request);
+
+        $params = $context->matchRequest();
+        $this->assertSame(CheckHandler::class, $params[Request::HANDLER_PARAM]);
+        $this->assertSame(CheckHandler::class, $request->getHandler());
+
+        $failingRouter = $this->createStub(RouterInterface::class);
+        $failingRouter->method('match')->willThrowException(new \RuntimeException('Route boom'));
+
+        $errorRequest = new Request(false);
+        $errorRequest->setPath('/anything');
+        $errorContext = new RequestContext($errorRequest, null, $failingRouter);
+
+        $errorParams = $errorContext->matchRequest();
+        $this->assertTrue($errorRequest->invalid);
+        $this->assertSame('error', $errorParams[Request::HANDLER_PARAM]);
+        $this->assertSame('Route boom', $errorParams['error']);
+        $this->assertInstanceOf(ErrorHandler::class, $errorContext->resolveHandler());
+    }
+
+    public function testUpdateRequestAjaxUpgradesHtmlToJson(): void
+    {
+        $request = new Request(false);
+        $request->serverParams = ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'];
+        $context = new RequestContext($request);
+
+        $context->updateRequest([Request::HANDLER_PARAM => HtmlHandler::class]);
+
+        $this->assertSame(JsonHandler::class, $request->getHandler());
+        $this->assertInstanceOf(JsonHandler::class, $context->resolveHandler());
+    }
+
+    public function testResolveMatchedHandlerAndHandleMatchedRequest(): void
+    {
+        $request = new Request(false);
+        $request->setPath('/check');
+        $context = new RequestContext($request);
+
+        $response = $context->handleMatchedRequest([Request::HANDLER_PARAM => CheckHandler::class]);
+
+        $this->assertInstanceOf(CheckHandler::class, $context->getHandler());
+        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('<title>COPS Configuration Check</title>', $response->getContent());
+    }
+
+    public function testSetRequestPreservesConfigAndResetsDbContext(): void
+    {
+        $request = new Request(false);
+        $context = new RequestContext($request);
+        $context->updateConfig();
+        $context->getConfig()->set('custom_key', 'custom_value');
+        $dbContext1 = $context->getDbContext();
+
+        $newRequest = new Request(false);
+        $context->setRequest($newRequest);
+
+        $this->assertSame($context->getConfig(), $newRequest->getConfig());
+        $this->assertSame('custom_value', $newRequest->getConfig()->get('custom_key'));
+        $this->assertNotSame($dbContext1, $context->getDbContext());
+    }
+
+    public function testUpdateConfigResetsDbContext(): void
+    {
+        $request = new Request(false);
+        $context = new RequestContext($request);
+        $dbContext1 = $context->getDbContext();
+
+        $context->updateConfig();
+
+        $this->assertNotSame($dbContext1, $context->getDbContext());
+    }
+
+    public function testNewRequestClonesContextSafely(): void
+    {
+        $request = new Request(false);
+        $request->setPath('/index');
+        $context = new RequestContext($request);
+        $context->updateConfig();
+        $context->getConfig()->set('custom_key', 'from_parent');
+
+        $subRequest = $context->newRequest('/check');
+
+        $this->assertNotSame($request, $subRequest);
+        $this->assertSame(CheckHandler::class, $subRequest->getHandler());
+        $this->assertSame($context->getConfig(), $subRequest->getConfig());
+        $this->assertSame('from_parent', $subRequest->getConfig()->get('custom_key'));
+        $this->assertSame('/index', $context->getRequest()->path());
     }
 }

@@ -27,7 +27,6 @@ class CopsAction
         $routeContext = RouteContext::fromRequest($request);
         $route = $routeContext->getRoute();
         $defaults = $route->getArgument('_defaults', []);
-        $handlerName = $defaults['_handler'] ?? 'html';
 
         // 1. Convert PSR-7 Request to COPS Request
         $copsRequest = new CopsRequest(false);
@@ -37,14 +36,9 @@ class CopsAction
         $copsRequest->urlParams = array_merge($defaults, $args, $request->getQueryParams());
         // @todo $copsRequest->setUserName() if authenticated by framework
 
-        // We need to set a context on the handler manager for it to create a handler
+        // 2. Resolve and handle the request using COPS RequestContext
         $context = new RequestContext($copsRequest, $this->copsManager, $this->copsRouter);
-        // @todo load user- and/or database-dependent config here?
-        //$context->updateConfig();
-
-        // 2. Resolve and handle the request using COPS components
-        $handler = $this->copsManager->createHandler($handlerName, $context);
-        $copsResponse = $handler->handle($copsRequest);
+        $copsResponse = $context->handleMatchedRequest(array_merge($defaults, $args));
 
         // 3. Convert COPS Response to PSR-7 Response
         $response->getBody()->write($copsResponse->getContent());

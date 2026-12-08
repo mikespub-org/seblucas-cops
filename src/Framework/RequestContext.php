@@ -18,6 +18,7 @@ use SebLucas\Cops\Input\Request;
 use SebLucas\Cops\Input\RequestConfig;
 use SebLucas\Cops\Input\SessionInterface;
 use SebLucas\Cops\Input\Session;
+use SebLucas\Cops\Output\Response;
 use SebLucas\Cops\Routing\RouterInterface;
 use SebLucas\Cops\Routing\Routing;
 use SebLucas\Cops\Routing\UriGenerator;
@@ -37,6 +38,7 @@ class RequestContext
     private ?array $matchParams = null;
     private ?BaseHandler $handler = null;
     private RequestConfig $config;
+    private bool $configLoaded = false;
     private ?DatabaseContext $dbContext = null;
     private string $locale;
     private ?SessionInterface $session = null;
@@ -46,7 +48,8 @@ class RequestContext
         $this->request = $request;
         $this->manager = $manager ?? new HandlerManager();
         $this->router = $router ?? new Routing();
-        $this->config = new RequestConfig();
+        $this->config = $this->request->getConfig() ?? new RequestConfig();
+        $this->configLoaded = $this->request->getConfig() !== null;
         // @todo (re)set locale after updateConfig()
         $this->locale = $this->request->locale();
         $this->initializeContext();
@@ -88,10 +91,12 @@ class RequestContext
             return $this->matchParams;
         } catch (\Throwable $e) {
             // Return default route match for error handling
-            return [
+            $this->request->invalid = true;
+            $this->matchParams = [
                 Request::HANDLER_PARAM => 'error',
                 'error' => $e->getMessage(),
             ];
+            return $this->matchParams;
         }
     }
 
@@ -106,12 +111,13 @@ class RequestContext
             $params[Request::HANDLER_PARAM] = $default;
         }
         // JsonHandler uses same routes as HtmlHandler - see util.js
-        if ($params[Request::HANDLER_PARAM] == $default && $this->request->isAjax()) {
+        if (($params[Request::HANDLER_PARAM] == $default || $params[Request::HANDLER_PARAM] === 'html') && $this->request->isAjax()) {
             $params[Request::HANDLER_PARAM] = $this->manager->getHandlerClass('json');
         }
         foreach ($params as $name => $value) {
             $this->request->set($name, $value);
         }
+        $this->matchParams = $params;
         return $this->request;
     }
 
@@ -137,6 +143,8 @@ class RequestContext
             $this->config->load($config);
         }
         $this->request->setConfig($this->config);
+        $this->configLoaded = true;
+        $this->dbContext = null;
         // (re)set locale after updateConfig()
         $this->request->locale = null;
         $this->locale = $this->request->locale();
@@ -162,6 +170,27 @@ class RequestContext
             $this->handler = $this->manager->createHandler('error', $this);
             return $this->handler;
         }
+    }
+
+    /**
+     * Prepare a pre-matched request from an external framework (update params, load config, resolve handler)
+     * @param array<mixed> $params matched route parameters
+     */
+    public function resolveMatchedHandler(array $params = []): BaseHandler
+    {
+        $this->updateRequest($params);
+        $this->updateConfig();
+        return $this->resolveHandler();
+    }
+
+    /**
+     * Handle a pre-matched request from an external framework
+     * @param array<mixed> $params matched route parameters
+     */
+    public function handleMatchedRequest(array $params = []): Response
+    {
+        $handler = $this->resolveMatchedHandler($params);
+        return $handler->handle($this->request);
     }
 
     protected function resolveHandlerName(): string
@@ -193,6 +222,7 @@ class RequestContext
 
     /**
      * Summary of createHandler - not used
+     * @deprecated 4.4.1 use HandlerManager::createHandler() instead
      * @param class-string<BaseHandler> $handlerClass
      * @return BaseHandler
      */
@@ -206,6 +236,7 @@ class RequestContext
 
     /**
      * Summary of generateUrl - not used
+     * @deprecated 4.4.1 use UriGenerator::generate() instead
      * @param string $name
      * @param array<mixed> $params
      * @return string
@@ -227,6 +258,7 @@ class RequestContext
 
     /**
      * Summary of generateQueryStringUrl
+     * @deprecated 4.4.1 use UriGenerator instead
      * @param array<mixed> $params
      * @return string
      */
@@ -241,10 +273,14 @@ class RequestContext
     public function setRequest(Request $request): void
     {
         $this->request = $request;
-        // reset properties for this request
+        // reset request-derived state while preserving config, session, and handler
         $this->dbContext = null;
-        $this->locale = $this->request->locale();
         $this->matchParams = null;
+        if ($this->configLoaded && $this->request->getConfig() === null) {
+            $this->request->setConfig($this->config);
+        }
+        $this->locale = $this->request->locale();
+        $this->initializeContext();
     }
 
     public function getRequest(): Request
@@ -278,7 +314,7 @@ class RequestContext
         return $context->getRequest();
     }
 
-    public function getHandler(): BaseHandler
+    public function getHandler(): ?BaseHandler
     {
         return $this->handler;
     }

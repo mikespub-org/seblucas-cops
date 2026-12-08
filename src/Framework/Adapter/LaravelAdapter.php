@@ -77,25 +77,19 @@ class LaravelAdapter implements AdapterInterface
         return function (LaravelRequest $request) use ($copsManager, $copsRouter, $defaults): LaravelResponse {
             // 1. Convert Laravel Request to COPS Request
             $copsRequest = new CopsRequest(false);
-            $copsRequest->serverParams = $request->headers->all();
+            $copsRequest->serverParams = $request->server->all();
             $copsRequest->cookieParams = $request->cookies->all();
             $copsRequest->setPath($request->getPathInfo());
+            $matchedParams = array_merge($defaults, $request->route()->parameters());
             $copsRequest->urlParams = array_merge(
-                $defaults,
-                $request->route()->parameters(),
+                $matchedParams,
                 $request->query(),
             );
             // @todo $copsRequest->setUserName() if authenticated by framework
 
-            // We need to set a context on the handler manager for it to create a handler
+            // 2. Resolve and handle the request using COPS RequestContext
             $context = new RequestContext($copsRequest, $copsManager, $copsRouter);
-            // @todo load user- and/or database-dependent config here?
-            //$context->updateConfig();
-
-            // 2. Resolve and handle the request using COPS components
-            $handlerName = $defaults['_handler'] ?? 'html';
-            $handler = $copsManager->createHandler($handlerName, $context);
-            $copsResponse = $handler->handle($copsRequest);
+            $copsResponse = $context->handleMatchedRequest($matchedParams);
 
             // 3. Convert COPS Response to Laravel Response
             return new LaravelResponse(

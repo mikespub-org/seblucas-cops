@@ -20,13 +20,13 @@ class CopsController
     {
         // 1. Convert Symfony Request to COPS Request
         $copsRequest = new CopsRequest(false);
-        $copsRequest->serverParams = $request->headers->all();
+        $copsRequest->serverParams = $request->server->all();
         $copsRequest->cookieParams = $request->cookies->all();
         $copsRequest->setPath($request->getPathInfo());
 
         // Get defaults and route params from Symfony request attributes
         $defaults = $request->attributes->get('_route_params', []);
-        $handlerName = $request->attributes->get('_handler', 'html');
+        $handlerName = $request->attributes->get(CopsRequest::HANDLER_PARAM, 'html');
 
         $copsRequest->urlParams = array_merge(
             $defaults,
@@ -35,14 +35,12 @@ class CopsController
         );
         // @todo $copsRequest->setUserName() if authenticated by framework
 
-        // We need to set a context on the handler manager for it to create a handler
+        // 2. Resolve and handle the request using COPS RequestContext
         $context = new RequestContext($copsRequest, $this->copsManager, $this->copsRouter);
-        // @todo load user- and/or database-dependent config here?
-        //$context->updateConfig();
-
-        // 2. Resolve and handle the request using COPS components
-        $handler = $this->copsManager->createHandler($handlerName, $context);
-        $copsResponse = $handler->handle($copsRequest);
+        $copsResponse = $context->handleMatchedRequest(array_merge(
+            $defaults,
+            [CopsRequest::HANDLER_PARAM => $handlerName],
+        ));
 
         // 3. Convert COPS Response to Symfony Response
         return new SymfonyResponse(
