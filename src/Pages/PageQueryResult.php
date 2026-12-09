@@ -19,6 +19,7 @@ use SebLucas\Cops\Calibre\Publisher;
 use SebLucas\Cops\Calibre\Serie;
 use SebLucas\Cops\Calibre\Tag;
 use SebLucas\Cops\Database\DatabaseContext;
+use SebLucas\Cops\Handlers\FeedHandler;
 use SebLucas\Cops\Input\Request;
 use SebLucas\Cops\Language\Normalizer;
 use SebLucas\Cops\Model\Entry;
@@ -83,8 +84,8 @@ class PageQueryResult extends Page
         if ($this->getConfig() !== null) {
             $req->setConfig($this->getConfig());
         }
-        // set query + scope in instance links
-        if (!empty($this->query)) {
+        // set query + scope in instance links - if not in OPDS feed, see #187
+        if (!empty($this->query) && $this->handler != FeedHandler::class) {
             $params = ['query' => $this->query];  // 'scope' => $scope
         } else {
             $params = [];

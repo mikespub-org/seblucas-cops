@@ -61,6 +61,7 @@ class FeedHandler extends BaseHandler
             $request->setParams($params);
         }
         $page = $request->get('page', PageId::INDEX);
+        // @todo identify when query param should be ignored, e.g. /feed/authors/3/Lewis_Carroll?query=car - see #187
         $query = $request->get('query');
         if ($query) {
             $page = PageId::OPENSEARCH_QUERY;

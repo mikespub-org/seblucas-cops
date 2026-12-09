@@ -21,7 +21,7 @@ trait HasLocaleTrait
     }
 
     /**
-     * Summary of getHandler
+     * Summary of getLocale
      * @return string
      */
     public function getLocale()
